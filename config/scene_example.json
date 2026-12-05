@@ -1,0 +1,6 @@
+{
+  // Object centres in the robot base frame [m], yaw in degrees.
+  "block_a": { "x": -0.45, "y": -0.30, "yaw_deg": 0 },
+  "block_b": { "x": -0.45, "y": -0.05, "yaw_deg": 15 },
+  "box":     { "x": -0.43, "y":  0.25, "yaw_deg": 0 }
+}

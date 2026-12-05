@@ -1,0 +1,11 @@
+{
+  // Four blocks in a 2x2 grid near the box, each dropped into the box.
+  // Robot base frame [m], yaw [deg]; yaw 0 = long side along the robot's Y axis.
+  "box": { "x": -0.44, "y": 0.33, "yaw_deg": 0 },   // fixed drop-off
+  "blocks": [
+    { "color": "red",    "x": -0.50, "y": -0.02, "yaw_deg": 0 },
+    { "color": "green",  "x": -0.38, "y": -0.02, "yaw_deg": 0 },
+    { "color": "blue",   "x": -0.50, "y": -0.14, "yaw_deg": 0 },
+    { "color": "yellow", "x": -0.38, "y": -0.14, "yaw_deg": 0 }
+  ]
+}

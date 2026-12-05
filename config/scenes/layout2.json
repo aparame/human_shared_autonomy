@@ -1,0 +1,7 @@
+{
+  // Layout 2 (from the planner's layout search). Robot base frame [m], yaw [deg].
+  // yaw 0 = the block's long (2.45 in) side along the robot's Y axis.
+  "block_a": { "x": -0.48, "y": -0.15, "yaw_deg": 0 },
+  "block_b": { "x": -0.51, "y": 0.00, "yaw_deg": 0 },
+  "box":     { "x": -0.44, "y": 0.25, "yaw_deg": 0 }   // fixed drop-off
+}

@@ -1,0 +1,75 @@
+{
+  // Pick-and-place settings. Lengths in metres, angles in degrees.
+  // MEASURE the block, box and finger values for your objects.
+  // LEGO-like block, 1.2 x 2.45 x 0.7 in. The gripper closes across size_x.
+  "block": {
+    "size_x": 0.03048, "size_y": 0.06223,
+    "size_z": 0.01778,         // body height = stacking pitch (studs NOT included)
+    "stud_height": 0.0045      // ASSUMED: measure the studs
+  },
+  "box": {
+    "inner_x": 0.30, "inner_y": 0.30,
+    "height": 0.08,            // wall top above the table (ASSUMED)
+    "wall_thickness": 0.005,
+    "floor_thickness": 0.005,
+    "check_fit": false,        // assume big enough to drop at its centre
+    "slot_pitch": 0.0,         // multi-block task: 0 = every block drops at the box centre;
+                               // > 0 = a grid of slots this far apart (e.g. 0.12 for 2x2)
+    "drop_height": 0.075       // multi-block task: open the fingers this high (fingertips above the
+                               // table) and let the block fall; -1 = lower it onto the box floor
+  },
+  "gripper": {
+    "stroke": 0.08636,         // 3.4 in fully open
+    "counts_full_close": 216,  // Robotiq 2F-85: 0.4 mm of opening per count -> 86.4 mm / 0.4
+    "finger_pad_length": 0.0381, // 1.5 in, up from the fingertips (= the calibrated TCP)
+    "finger_width": 0.01905,     // 0.75 in
+    "finger_thickness": 0.010,
+    "open_clearance": 0.012,   // per side when opening around a block
+    "closing_yaw_deg": 0,      // closing direction vs tool x; 0 or 90 depending on mounting
+    "check_grasp": false,      // false: close fully and carry on, without checking a block was caught
+    "grasp_width": 0.0,        // grasps command this opening (0 = fully closed): the fingers stop on the
+                               // block wherever it is, then the measured width is checked
+    "squeeze": 0.010,          // only if grasp_width < 0: command block width - squeeze
+    "width_tolerance": 0.010,
+    "speed": 128, "force": 100,
+    "timeout_s": 3.0,
+    // The calibrated TCP is the CLOSED fingertip. Opening swings the tips up on
+    // an arc; this is how much higher they are fully open (MEASURE: ruler from
+    // the table to a fingertip, open vs closed, gripper pointing down).
+    "finger_rise_open": 0.0197,  // estimate for the 2F-85 linkage
+    "min_tip_clearance": 0.002
+  },
+  "motion": {
+    "rate_hz": 125,            // >= 60. UR CB3 RTDE runs at 125 Hz
+    "profile": "septic",       // zero jerk at every start/stop ("quintic" = minimum jerk)
+    "linear":  { "v": 0.25, "a": 1.0, "j": 8.0 },
+    "angular": { "v": 1.0,  "a": 3.0, "j": 20.0 },
+    "joint":   { "v": 1.0,  "a": 2.5, "j": 30.0 },
+    "stack_horizontal_acc": 1.5,   // m/s^2 while carrying the loose A+B stack
+    "clearance": 0.03,         // over every obstacle while moving sideways
+    "peak_extra": 0.03,
+    "drop_gap": 0.002,
+    "single_tip_above_bottom": -1, // -1 = auto
+    "stack_tip_above_bottom": -1,  // -1 = auto (pads straddle the seam)
+    "elbow_limit_deg": 165,          // self-collision guard
+    "enforce_joint_envelope": false, // calibration.json's envelope only spans the calibration poses
+    "joint_envelope_extra_deg": 10
+  },
+  // Pressing block A onto B's studs.
+  "insert": {
+    "mode": "force",           // UR force mode; "position" = slow position move to the seated height
+    "approach_gap": 0.003,     // stop this far above the studs, then press
+    "force": 30,               // N, first try
+    "max_force": 60,           // N: if A stalls before it has come down the stud height, push harder ...
+    "force_step": 10,          // ... in these steps
+    "speed": 0.01,             // m/s
+    "overtravel": 0.003,       // never push more than this past seated
+    "seat_tolerance": 0.0025,
+    "timeout_s": 6.0
+  },
+  "exec": {
+    "servo_lookahead": 0.1, "servo_gain": 300,
+    "max_tracking_error": 0.20,
+    "settle_tolerance": 0.002, "settle_timeout_s": 2.0
+  }
+}
