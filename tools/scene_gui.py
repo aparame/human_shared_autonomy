@@ -12,7 +12,7 @@ cell) and waits at each one until you press Enter / "Next" in this window, so
 you can mark the spot on the table.
 
   python3 tools/scene_gui.py                      # robot IP from calibration.json
-  python3 tools/scene_gui.py --pitch-x 0.2 --pitch-y 0.16 --box-yaw 90
+  python3 tools/scene_gui.py --pitch-x 0.2 --pitch-y 0.15 --box-yaw 90
 
 Start it from a terminal in the repo: the robot programs print their progress
 there. Don't run it while jog / pick_place / calibrate_workspace are connected.
@@ -68,13 +68,15 @@ def load_jsonc(path):
 def lattice(lo, hi, pitch):
     """Points `pitch` apart, centred in [lo, hi]."""
     n = int(math.floor((hi - lo) / pitch + 1e-9)) + 1
-    c = round(0.5 * (lo + hi) / 0.005) * 0.005  # tidy coordinates (5 mm)
+    mid = 0.5 * (lo + hi)
     while n > 1:
-        pts = [round(c + (k - 0.5 * (n - 1)) * pitch, 4) for k in range(n)]
-        if pts[0] >= lo - 1e-9 and pts[-1] <= hi + 1e-9:
-            return pts
+        for step in (0.005, 0.001):  # tidy coordinates (5 mm, else 1 mm) unless that loses a cell
+            c = round(mid / step) * step
+            pts = [round(c + (k - 0.5 * (n - 1)) * pitch, 4) for k in range(n)]
+            if pts[0] >= lo - 1e-9 and pts[-1] <= hi + 1e-9:
+                return pts
         n -= 1
-    return [round(c, 4)]
+    return [round(mid, 4)]
 
 
 class Geometry:
@@ -90,6 +92,9 @@ class Geometry:
         # Same clearance rule as planMultiPickPlace: open fingers beside a neighbour / a box wall.
         along = 0.5 * (b["size_x"] + 2 * g["open_clearance"]) + g["finger_thickness"]
         self.gap = along + 0.5 * math.hypot(b["size_x"], b["size_y"]) + 0.005
+        # Open fingers around a block, in the block frame (fingers along x): for the box wall check.
+        self.fingers = (along, max(0.5 * b["size_y"], 0.5 * g.get("finger_width", 0.022)))
+        self.box_margin = 0.005
         self.box_half = (0.5 * x["inner_x"] + x["wall_thickness"], 0.5 * x["inner_y"] + x["wall_thickness"])
 
     def cells(self):
@@ -101,6 +106,14 @@ class Geometry:
     def half(self, yaw):
         """Box half-size along robot (x, y) for yaw 0 or 90 degrees."""
         return self.box_half if round(yaw) % 180 == 0 else self.box_half[::-1]
+
+    def fingers_to_box(self, p, block_yaw, box, box_yaw):
+        """Gap between the open fingers around a block at p and the box wall (as the planner computes it,
+        for yaws in steps of 90 degrees)."""
+        fx, fy = self.fingers if round(block_yaw) % 180 == 0 else self.fingers[::-1]
+        hx, hy = self.half(box_yaw)
+        gx, gy = abs(p[0] - box[0]) - hx - fx, abs(p[1] - box[1]) - hy - fy
+        return math.hypot(gx, gy) if gx > 0 and gy > 0 else max(gx, gy)
 
     def dist_to_box(self, p, box, yaw=0.0):
         hx, hy = self.half(yaw)
@@ -289,8 +302,8 @@ class App:
                 return f"too close to the {color} block (the open fingers need {g.gap * 1e3:.0f} mm)"
         if self.box and math.dist(p, self.box) < 1e-6:
             return "the box is there"
-        if self.box and g.dist_to_box(p, self.box, self.box_yaw) < g.gap - 1e-9:
-            return f"too close to the box wall (needs {g.gap * 1e3:.0f} mm)"
+        if self.box and g.fingers_to_box(p, 0.0, self.box, self.box_yaw) < g.box_margin - 1e-9:
+            return "the open fingers would hit the box wall"
         return None
 
     def nearest(self, pts, x, y, within):
@@ -363,9 +376,9 @@ class App:
             self.redraw()
 
     def box_problem(self, p, yaw):
-        for color, (bx, by, _) in self.blocks.items():
-            if self.geo.dist_to_box((bx, by), p, yaw) < self.geo.gap - 1e-9:
-                return f"too close to the {color} block (needs {self.geo.gap * 1e3:.0f} mm from the box wall)"
+        for color, (bx, by, byaw) in self.blocks.items():
+            if self.geo.fingers_to_box((bx, by), byaw, p, yaw) < self.geo.box_margin - 1e-9:
+                return f"the open fingers at the {color} block would hit the box wall"
         return None
 
     def clear(self):
@@ -653,7 +666,7 @@ def main():
                     help="scene file the GUI writes (and loads at start if it exists)")
     ap.add_argument("--ip", default=None, help="robot IP (default: the one in the calibration file)")
     ap.add_argument("--pitch-x", type=float, default=0.20, help="cell spacing along robot x [m] (default 0.20)")
-    ap.add_argument("--pitch-y", type=float, default=0.16, help="cell spacing along robot y [m] (default 0.16)")
+    ap.add_argument("--pitch-y", type=float, default=0.15, help="cell spacing along robot y [m] (default 0.15)")
     ap.add_argument("--box-yaw", type=float, default=90.0, choices=[0.0, 90.0],
                     help="box yaw for a new box [deg]: 90 = its long (15 cm) side along robot y (default)")
     ap.add_argument("--hover", type=float, default=0.005,

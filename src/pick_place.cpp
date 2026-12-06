@@ -653,23 +653,42 @@ Plan planMultiPickPlace(const TaskConfig& cfg, const CalibrationData& cal, const
         std::string what;
         Eigen::Vector2d xy;
         int block;
+        double yaw;
     };
     std::vector<Spot> spots;  // everything that stands on the table at some time
     for (int i = 0; i < n; ++i) {
         const auto& b = scene.blocks[i];
         inWorkspace(b.color + " block", b.pick.xy);
-        spots.push_back({b.color + " block", b.pick.xy, i});
+        spots.push_back({b.color + " block", b.pick.xy, i, b.pick.yaw});
         if (b.place) {
             inWorkspace(b.color + " block's place", b.place->xy);
-            spots.push_back({b.color + " block's place", b.place->xy, i});
+            spots.push_back({b.color + " block's place", b.place->xy, i, b.place->yaw});
         } else {
             inWorkspace(b.color + " block's box slot", dest[i].xy);
         }
     }
     const double min_gap = along + half_diag + 0.005;  // open fingers beside a neighbour
+    // Box wall vs the open fingers around a block. When block and box are square
+    // to each other this uses the real outline (fingers along the closing
+    // direction, the block's length across it); otherwise the circle around it.
+    constexpr double kBoxMargin = 0.005;
+    const double across = std::max(0.5 * B.size_y, 0.5 * G.finger_width);
+    auto fingersToBox = [&](const Eigen::Vector2d& xy, double yaw) {
+        const double rel = std::remainder(yaw - scene.box.yaw, M_PI / 2);
+        if (std::abs(rel) > 1e-3) return distToBox(xy) - (along + half_diag);
+        const double q = std::remainder(yaw - scene.box.yaw, M_PI);  // 0: fingers open along box x
+        const bool swap = std::abs(q) > 0.25 * M_PI;
+        const double fx = swap ? across : along, fy = swap ? along : across;
+        const Eigen::Vector2d l = Rbox.inverse() * (xy - scene.box.xy);
+        const double gx = std::abs(l.x()) - ox - fx, gy = std::abs(l.y()) - oy - fy;
+        return (gx > 0 && gy > 0) ? std::hypot(gx, gy) : std::max(gx, gy);
+    };
     for (std::size_t a = 0; a < spots.size(); ++a) {
-        if (const double d = distToBox(spots[a].xy); d < min_gap) {
-            throw std::runtime_error(spots[a].what + " is " + mm(d) + " from the box wall (needs " + mm(min_gap) + ")");
+        if (const double d = fingersToBox(spots[a].xy, spots[a].yaw); d < kBoxMargin) {
+            throw std::runtime_error("the open fingers at the " + spots[a].what +
+                                     (d < 0 ? " would overlap the box wall by " + mm(-d)
+                                            : " would come within " + mm(d) + " of the box wall") +
+                                     " (needs " + mm(kBoxMargin) + " clear)");
         }
         for (std::size_t c = a + 1; c < spots.size(); ++c) {
             if (spots[a].block == spots[c].block) continue;

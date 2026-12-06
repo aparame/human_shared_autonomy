@@ -262,10 +262,10 @@ the robot (`+x` up, `+y` left). "Flip view" turns it 180° to the view from
 behind the base; `--no-flip` starts there.
 
 - **Grid.** It is centred in the calibrated workspace: cells 200 mm apart
-  along robot x and 160 mm apart along y (`--pitch-x`, `--pitch-y`). On the
-  current calibration that is **2 rows × 7 columns = 14 cells**:
+  along robot x and 150 mm apart along y (`--pitch-x`, `--pitch-y`). On the
+  current calibration that is **2 rows × 8 columns = 16 cells**:
   - rows at x −0.535 and −0.335 m;
-  - columns at y −0.585 … +0.375 m.
+  - columns at y −0.630, −0.480, −0.330, −0.180, −0.030, +0.120, +0.270, +0.420 m.
   Every cell plans cleanly.
 - **Blocks.**
   - Click cells to place red, green, blue, yellow, in that order. That is also
@@ -275,7 +275,8 @@ behind the base; `--no-flip` starts there.
     are greyed out and refuse clicks.
 - **Box.** After the 4th block it switches to Box: click the cell where the box goes.
   - The box (outer 15 × 12 cm, `box.inner_x/inner_y` in the config) takes
-    exactly one cell; the cells around it stay free.
+    exactly one cell; the cells around it stay free. (The box-wall check uses the real
+    outline of the open fingers around a block, not the 77 mm circle used between blocks.)
   - A new box has its 15 cm side along robot y (`--box-yaw 90`, the default).
     Right-click the box to turn it 90°.
 - **Check plan (simulation).** Runs `pick_place --sim --plan-only` on the

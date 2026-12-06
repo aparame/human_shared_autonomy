@@ -413,6 +413,30 @@ void testMultiPlan(const CalibrationData& cal, const TaskConfig& file_cfg) {
                    std::abs(rel.grip.tcp.position.z() - rel.grip.table_z - 0.075) < 1e-3;
     }
     check(dropped, "every block is released over the box centre, 75 mm above the table");
+
+    // Box (turned 90 degrees) on one grid cell, blocks on the cells right next to it
+    // (150 / 200 mm away): the open fingers clear its walls; inside its outline: refused.
+    auto grid = sc;
+    grid.box.xy = {-0.535, -0.33};
+    grid.box.yaw = M_PI / 2;
+    const Eigen::Vector2d around[4] = {{-0.535, -0.48}, {-0.535, -0.18}, {-0.335, -0.33}, {-0.335, -0.48}};
+    for (int i = 0; i < 4; ++i) grid.blocks[i].pick = {around[i], (i % 2) * M_PI / 2};
+    ok = true;
+    try {
+        planMultiPickPlace(drop, cal, grid, q0, k);
+    } catch (const std::exception& e) {
+        ok = false;
+        std::printf("       %s\n", e.what());
+    }
+    check(ok, "blocks on the grid cells next to the box are allowed");
+    grid.blocks[0].pick.xy = {-0.535, -0.40};
+    refused = false;
+    try {
+        planMultiPickPlace(drop, cal, grid, q0, k);
+    } catch (const std::exception& e) {
+        refused = std::string(e.what()).find("box wall") != std::string::npos;
+    }
+    check(refused, "a block whose open fingers would hit the box wall is refused");
 }
 
 }  // namespace
