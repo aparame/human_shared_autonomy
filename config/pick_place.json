@@ -49,6 +49,8 @@
     "stack_horizontal_acc": 1.5,   // m/s^2 while carrying the loose A+B stack
     "clearance": 0.03,         // over every obstacle while moving sideways
     "peak_extra": 0.03,
+    "home_height": 0.25,       // start / end pose: closed fingertips at least this high above the table
+                               // (the arm first rises straight up to it); -1 = stay where it starts
     "drop_gap": 0.002,
     "single_tip_above_bottom": -1, // -1 = auto
     "stack_tip_above_bottom": -1,  // -1 = auto (pads straddle the seam)

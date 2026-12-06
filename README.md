@@ -185,7 +185,7 @@ real time at the control rate (`--fast` to skip the pacing).
 | 8 | Grasp the A+B stack | pads cover both blocks |
 | 9 | Carry the stack into the box | gentle sideways acceleration |
 | 10 | Release the stack | |
-| 11 | Retreat to start | |
+| 11 | Retreat to home | |
 
 **Finger model.** The calibrated TCP is the fingertip with the gripper
 *closed*. On the 2F-85 the fingertips swing on an arc: open, they sit higher,
@@ -261,10 +261,10 @@ progress there. The view is from behind the robot base (`-x` up, `+y` right;
 "Flip view" turns it 180°).
 
 - **Grid.** It is centred in the calibrated workspace: cells 200 mm apart
-  along robot x and 150 mm apart along y (`--pitch-x`, `--pitch-y`). On the
-  current calibration that is **2 rows × 8 columns = 16 cells**:
+  along robot x and 160 mm apart along y (`--pitch-x`, `--pitch-y`). On the
+  current calibration that is **2 rows × 7 columns = 14 cells**:
   - rows at x −0.535 and −0.335 m;
-  - columns at y −0.630 … +0.420 m.
+  - columns at y −0.585 … +0.375 m.
   Every cell plans cleanly.
 - **Blocks.**
   - Click cells to place red, green, blue, yellow, in that order. That is also
@@ -275,7 +275,8 @@ progress there. The view is from behind the robot base (`-x` up, `+y` right;
 - **Box.** After the 4th block it switches to Box: click the cell where the box goes.
   - The box (outer 15 × 12 cm, `box.inner_x/inner_y` in the config) takes
     exactly one cell; the cells around it stay free.
-  - Right-click the box to turn it 90°.
+  - A new box has its 15 cm side along robot y (`--box-yaw 90`, the default).
+    Right-click the box to turn it 90°.
 - **Check plan (simulation).** Runs `pick_place --sim --plan-only` on the
   scene. No hardware is used.
 - **Run pick & place on robot.** Writes `config/scenes/gui_scene.json`, asks

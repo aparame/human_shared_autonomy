@@ -88,6 +88,9 @@ struct MotionSpec {
     double stack_horizontal_acc{1.5};  // m/s^2 while carrying the loose A+B stack
     double clearance{0.03};        // above every obstacle while moving sideways
     double peak_extra{0.03};       // rise this much above the clearance height
+    // Home: where each task starts and ends, the TCP (closed fingertips) at least this
+    // high above the table, straight above where the arm starts. -1 = the start pose.
+    double home_height{0.25};
     double drop_gap{0.002};        // release this far above the support
     double single_tip_above_bottom{-1};  // fingertip height above a block's bottom when picking it; <0 = auto
     double stack_tip_above_bottom{-1};   // ... when picking the stack; <0 = auto (pads straddle the seam)

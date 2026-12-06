@@ -12,7 +12,7 @@ cell) and waits at each one until you press Enter / "Next" in this window, so
 you can mark the spot on the table.
 
   python3 tools/scene_gui.py                      # robot IP from calibration.json
-  python3 tools/scene_gui.py --pitch-x 0.2 --pitch-y 0.15
+  python3 tools/scene_gui.py --pitch-x 0.2 --pitch-y 0.16 --box-yaw 90
 
 Start it from a terminal in the repo: the robot programs print their progress
 there. Don't run it while jog / pick_place / calibrate_workspace are connected.
@@ -117,7 +117,7 @@ class App:
         self.geo = Geometry(self.cal, self.cfg, a.pitch_x, a.pitch_y)
         self.blocks = {}   # color -> [x, y, yaw_deg]
         self.box = None    # (x, y), on a cell
-        self.box_yaw = 0.0  # 0 or 90 (right-click the box)
+        self.box_yaw = a.box_yaw  # 0 or 90 (right-click the box)
         self.flip = False
         self.proc = None
         self.proc_kind = None
@@ -371,7 +371,7 @@ class App:
     def clear(self):
         self.blocks.clear()
         self.box = None
-        self.box_yaw = 0.0
+        self.box_yaw = self.a.box_yaw
         self.mode.set("blocks")
         self.say("Cleared. Click a cell to place the red block.")
         self.redraw()
@@ -653,7 +653,9 @@ def main():
                     help="scene file the GUI writes (and loads at start if it exists)")
     ap.add_argument("--ip", default=None, help="robot IP (default: the one in the calibration file)")
     ap.add_argument("--pitch-x", type=float, default=0.20, help="cell spacing along robot x [m] (default 0.20)")
-    ap.add_argument("--pitch-y", type=float, default=0.15, help="cell spacing along robot y [m] (default 0.15)")
+    ap.add_argument("--pitch-y", type=float, default=0.16, help="cell spacing along robot y [m] (default 0.16)")
+    ap.add_argument("--box-yaw", type=float, default=90.0, choices=[0.0, 90.0],
+                    help="box yaw for a new box [deg]: 90 = its long (15 cm) side along robot y (default)")
     ap.add_argument("--hover", type=float, default=0.005,
                     help="closed fingertips above the table when marking the grid [m] (default 0.005)")
     ap.add_argument("--build", default="build", help="build directory (default build)")
@@ -664,7 +666,10 @@ def main():
         a.ip = cal.get("meta", {}).get("robot_ip", "")
     root = tk.Tk()
     App(root, a)
-    root.mainloop()
+    try:
+        root.mainloop()
+    except KeyboardInterrupt:  # Ctrl-C in the terminal while idle: just quit
+        print()
 
 
 if __name__ == "__main__":

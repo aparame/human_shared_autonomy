@@ -112,6 +112,7 @@ TaskConfig loadTaskConfig(const std::filesystem::path& path) {
         get(m, "stack_horizontal_acc", c.motion.stack_horizontal_acc);
         get(m, "clearance", c.motion.clearance);
         get(m, "peak_extra", c.motion.peak_extra);
+        get(m, "home_height", c.motion.home_height);
         get(m, "drop_gap", c.motion.drop_gap);
         get(m, "single_tip_above_bottom", c.motion.single_tip_above_bottom);
         get(m, "stack_tip_above_bottom", c.motion.stack_tip_above_bottom);
@@ -287,6 +288,24 @@ public:
     }
 
     const Pose& startPose() const { return start_pose_; }
+
+    // Home = the start pose, raised to motion.home_height above the table if it is lower.
+    Pose homePose() const {
+        Pose h = start_pose_;
+        const double hh = cfg_.motion.home_height;
+        if (hh >= 0) h.position.z() = std::max(h.position.z(), tableZ(h.position.head<2>()) + hh);
+        return h;
+    }
+    // First step of a task: rise straight up to home if the arm starts lower.
+    void riseToHome(Plan& plan) {
+        const Pose h = homePose();
+        if (h.position.z() - start_pose_.position.z() < 1e-3) return;
+        if (h.position.z() > cal_.workspace.max.z() + 1e-6) {
+            throw std::runtime_error("home (" + mm(cfg_.motion.home_height) +
+                                     " above the table) is above the calibrated ceiling; lower motion.home_height");
+        }
+        move(plan, "Rise to home", {h}, h.position.z(), 1e9, false, true);
+    }
     const Pose& tcp() const { return tcp_; }
     double tableZ(const Eigen::Vector2d& xy) const { return cal_.table.heightAt(xy.x(), xy.y()); }
 
@@ -479,6 +498,7 @@ Plan planPickPlace(const TaskConfig& cfg, const CalibrationData& cal, const Scen
     };
 
     // 1. open around block A, go to it
+    p.riseToHome(plan);
     p.grip(plan, "Open gripper", w_open);
     {
         std::vector<Pose> t;
@@ -554,8 +574,8 @@ Plan planPickPlace(const TaskConfig& cfg, const CalibrationData& cal, const Scen
     p.grip(plan, "Release the stack", w_open);
     p.setHang(0.0);
 
-    // 5. back to where the arm started
-    p.move(plan, "Retreat to start", {p.startPose()},
+    // 5. back home
+    p.move(plan, "Retreat to home", {p.homePose()},
            clear({box_top, tBox + X.floor_thickness + 2 * h + stud}, 0.0), 1e9, false);
     return plan;
 }
@@ -699,6 +719,7 @@ Plan planMultiPickPlace(const TaskConfig& cfg, const CalibrationData& cal, const
     const double z_empty = top + M.clearance;          // nothing held
     const double z_held = top + M.clearance + off1;    // the held block's bottom clears everything
 
+    p.riseToHome(plan);
     p.grip(plan, "Open gripper", w_open);
     for (int i = 0; i < n; ++i) {
         const auto& b = scene.blocks[i];
@@ -742,7 +763,7 @@ Plan planMultiPickPlace(const TaskConfig& cfg, const CalibrationData& cal, const
         p.grip(plan, "Release " + name, w_open);
         p.setHang(0.0);
     }
-    p.move(plan, "Retreat to start", {p.startPose()}, z_empty, 1e9, false);
+    p.move(plan, "Retreat to home", {p.homePose()}, z_empty, 1e9, false);
     return plan;
 }
 
