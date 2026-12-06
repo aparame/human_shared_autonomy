@@ -118,7 +118,7 @@ class App:
         self.blocks = {}   # color -> [x, y, yaw_deg]
         self.box = None    # (x, y), on a cell
         self.box_yaw = a.box_yaw  # 0 or 90 (right-click the box)
-        self.flip = False
+        self.flip = not a.no_flip  # default: the view from across the table, facing the robot
         self.proc = None
         self.proc_kind = None
         self.events = queue.Queue()
@@ -659,6 +659,8 @@ def main():
     ap.add_argument("--hover", type=float, default=0.005,
                     help="closed fingertips above the table when marking the grid [m] (default 0.005)")
     ap.add_argument("--build", default="build", help="build directory (default build)")
+    ap.add_argument("--no-flip", action="store_true",
+                    help="start with the view from behind the robot base (default: flipped, facing the robot)")
     ap.add_argument("--sim", action="store_true", help="run the robot programs in simulation (testing)")
     a = ap.parse_args()
     cal = load_jsonc(a.calib)

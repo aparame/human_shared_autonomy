@@ -257,8 +257,9 @@ LD_LIBRARY_PATH=$HOME/.local/lib:$HOME/anaconda3/lib python3 tools/scene_gui.py
 ```
 
 Start it from a terminal in the repo: `pick_place` and `grid_tour` print their
-progress there. The view is from behind the robot base (`-x` up, `+y` right;
-"Flip view" turns it 180°).
+progress there. It opens flipped, as seen from across the table facing
+the robot (`+x` up, `+y` left). "Flip view" turns it 180° to the view from
+behind the base; `--no-flip` starts there.
 
 - **Grid.** It is centred in the calibrated workspace: cells 200 mm apart
   along robot x and 160 mm apart along y (`--pitch-x`, `--pitch-y`). On the
