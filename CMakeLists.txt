@@ -69,6 +69,10 @@ add_executable(pick_place src/pick_place_main.cpp)
 target_link_libraries(pick_place PRIVATE sac_calib)
 target_compile_options(pick_place PRIVATE -Wall -Wextra -Wpedantic)
 
+add_executable(grid_tour src/grid_tour_main.cpp)
+target_link_libraries(grid_tour PRIVATE sac_calib)
+target_compile_options(grid_tour PRIVATE -Wall -Wextra -Wpedantic)
+
 add_executable(jog src/jog_main.cpp)
 target_link_libraries(jog PRIVATE sac_calib)
 target_compile_options(jog PRIVATE -Wall -Wextra -Wpedantic)

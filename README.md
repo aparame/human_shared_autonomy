@@ -248,6 +248,50 @@ LD_LIBRARY_PATH=$HOME/.local/lib:$HOME/anaconda3/lib ./build/pick_place --ip 192
     --scene config/scenes/four_grid.json --speed 0.3
 ```
 
+### Scene GUI (`tools/scene_gui.py`)
+
+Place the blocks and the box by clicking on a grid instead of editing scene files:
+
+```bash
+LD_LIBRARY_PATH=$HOME/.local/lib:$HOME/anaconda3/lib python3 tools/scene_gui.py
+```
+
+Start it from a terminal in the repo: `pick_place` and `grid_tour` print their
+progress there. The view is from behind the robot base (`-x` up, `+y` right;
+"Flip view" turns it 180°).
+
+- **Grid.** It is centred in the calibrated workspace: cells 200 mm apart
+  along robot x and 150 mm apart along y (`--pitch-x`, `--pitch-y`). On the
+  current calibration that is **2 rows × 8 columns = 16 cells**:
+  - rows at x −0.535 and −0.335 m;
+  - columns at y −0.630 … +0.420 m.
+  Every cell plans cleanly.
+- **Blocks.**
+  - Click cells to place red, green, blue, yellow, in that order. That is also
+    the pick order.
+  - Click a block to remove it; right-click turns it 90°.
+  - Cells too close to a block or to the box wall (77 mm with the open fingers)
+    are greyed out and refuse clicks.
+- **Box.** After the 4th block it switches to Box: click the cell where the box goes.
+  - The box (outer 15 × 12 cm, `box.inner_x/inner_y` in the config) takes
+    exactly one cell; the cells around it stay free.
+  - Right-click the box to turn it 90°.
+- **Check plan (simulation).** Runs `pick_place --sim --plan-only` on the
+  scene. No hardware is used.
+- **Run pick & place on robot.** Writes `config/scenes/gui_scene.json`, asks
+  for confirmation, and runs `pick_place --ip … --yes` on that scene. `Stop`
+  (or Ctrl-C in the terminal) stops it.
+- **Mark grid corners / every cell on table.** Runs `grid_tour`:
+  1. closes the gripper;
+  2. visits the 4 corner cells (or all of them), stopping each time with the
+     closed fingertips 5 mm above the table (`--hover`);
+  3. waits until you press Enter or `Next point` in the window, so you can mark
+     the spot.
+  `grid_tour` also works on its own: `./build/grid_tour --ip 192.168.1.102 --point X Y ...`.
+
+The GUI loads `gui_scene.json` again at the next start; `Save scene…` /
+`Load scene…` handle other files.
+
 ## The procedure and why each step exists
 
 | Step | You do | Code computes | Quality gate |
@@ -337,6 +381,9 @@ include/sac/trajectory.hpp      smooth rest-to-rest motions, IK sampling, limit 
 include/sac/pick_place.hpp      scene model + task planner (config/pick_place.json)
 include/sac/pnp_exec.hpp        fixed-rate servo executor, grasp gripper, sim backends
 src/pick_place_main.cpp         the pick_place program
+src/jog_main.cpp                the jog program (keyboard controller)
+src/grid_tour_main.cpp          grid_tour: visit table points and wait (for marking the grid)
+tools/scene_gui.py              click-to-place grid GUI for the multi-block task
 tools/plot_trajectory.py        plot a planned trajectory (--csv) for smoothness
 tests/test_pick_place.cpp       kinematics, profiles, planner and execution tests
 tests/test_progress.cpp         progress save/load + protective-stop recovery tests

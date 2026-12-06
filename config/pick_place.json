@@ -8,7 +8,8 @@
     "stud_height": 0.0045      // ASSUMED: measure the studs
   },
   "box": {
-    "inner_x": 0.30, "inner_y": 0.30,
+    "inner_x": 0.14, "inner_y": 0.11, // outer 15 x 12 cm (inner = outer - 2 walls); x/y = box frame,
+                                      // at yaw 0 the 15 cm side runs along robot x
     "height": 0.08,            // wall top above the table (ASSUMED)
     "wall_thickness": 0.005,
     "floor_thickness": 0.005,
